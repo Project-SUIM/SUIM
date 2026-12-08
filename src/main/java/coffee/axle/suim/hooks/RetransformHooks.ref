@@ -7,6 +7,7 @@ import java.util.function.BiFunction;
 public final class RetransformHooks {
 
     private static final String CALLBACKS = "coffee/axle/suim/hooks/RetransformCallbacks";
+    private static final String ROTATION_MANAGER = MyauMappings.CLASS_ROTATION_MANAGER.replace('.', '/');
 
     private RetransformHooks() {}
 
@@ -19,7 +20,8 @@ public final class RetransformHooks {
                 public MethodVisitor visitMethod(int access, String mName, String mDesc,
                                                  String signature, String[] exceptions) {
                     MethodVisitor mv = super.visitMethod(access, mName, mDesc, signature, exceptions);
-                    if ("g".equals(mName) && "(Lmyau/b;)V".equals(mDesc)) {
+                    if (MyauMappings.METHOD_AIM_ASSIST_ON_TICK.equals(mName)
+                            && MyauMappings.SIG_AIM_ASSIST_ON_TICK.equals(mDesc)) {
                         return new AimAssistAdapter(mv);
                     }
                     return mv;
@@ -49,9 +51,9 @@ public final class RetransformHooks {
             super.visitMethodInsn(opcode, owner, name, desc, itf);
 
             if (opcode == Opcodes.INVOKEVIRTUAL
-                    && "myau/ZU".equals(owner)
-                    && "N".equals(name)
-                    && "(FFIZ)V".equals(desc)) {
+                    && ROTATION_MANAGER.equals(owner)
+                    && MyauMappings.METHOD_ROT_MGR_SET_ROTATION.equals(name)
+                    && MyauMappings.SIG_ROT_MGR_SET_ROTATION.equals(desc)) {
                 mv.visitVarInsn(Opcodes.ALOAD, 0);
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, CALLBACKS,
                         "onAimAssistAfterRotation", "(Ljava/lang/Object;)V", false);
@@ -68,7 +70,8 @@ public final class RetransformHooks {
                 public MethodVisitor visitMethod(int access, String mName, String mDesc,
                                                  String signature, String[] exceptions) {
                     MethodVisitor mv = super.visitMethod(access, mName, mDesc, signature, exceptions);
-                    if ("e".equals(mName) && "(Lmyau/V;)V".equals(mDesc)) {
+                    if (MyauMappings.METHOD_FAST_PLACE_ON_TICK.equals(mName)
+                            && MyauMappings.SIG_FAST_PLACE_ON_TICK.equals(mDesc)) {
                         return new FastPlaceAdapter(mv);
                     }
                     return mv;

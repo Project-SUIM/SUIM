@@ -311,9 +311,10 @@ public class MyauHook {
         // Event handler method
         mv = cw.visitMethod(ACC_PUBLIC, "onEvent", "(L" + eventInternalName + ";)V", null, null);
         AnnotationVisitor av = mv.visitAnnotation(annotationDesc, true);
-        // EventTarget element is "y" and typed int in 260729 (was "value"). Must write an
-        // Integer, not the raw byte - otherwise reading int y() throws AnnotationTypeMismatchException.
-        av.visit("y", (int) priority);
+        // EventTarget element is typed int in 260729 (was "value"). Must write an
+        // Integer, not the raw byte - otherwise reading int throws
+        // AnnotationTypeMismatchException.
+        av.visit(METHOD_EVENT_ANNOTATION_TARGET, (int) priority);
         av.visitEnd();
         mv.visitCode();
         mv.visitVarInsn(ALOAD, 0);

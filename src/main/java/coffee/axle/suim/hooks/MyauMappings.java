@@ -44,7 +44,11 @@ package coffee.axle.suim.hooks;
  * - KillAura methods (resolved 260729): onTick(TickEvent JS)=E, onUpdate(UpdateEvent
  *   kQ)=U, getTarget()=n, isValidTarget=B(J,EntityLivingBase)Z,
  *   isPlayerTarget=v(EntityLivingBase,J)Z, isPlayerBlocking=p(),
- *   unblock=T()V native, interactAttack=j(FJF)V (best guess)<br>
+ *   unblock=T()V native, interactAttack=j(FJF)V<br>
+ * - No-auth 260729 build re-checked against the auth jar: obfuscation is
+ *   identical, only the native bodies are Java again. AimAssist's target checks
+ *   were mislabeled: isValidTarget is s(EntityLivingBase)Z, isInReach is
+ *   t(EntityPlayer)Z.<br>
  * - RotationManager HitBlockEvent handler = a(kC) (mapping "E" was the 317 name);
  *   MoveUtil fixStrafe=S(F)V; LagManager isLagging=z()Z<br>
  * - Value types: T=Value, v=Bool, R=Ranged, g=Int, E=Float, s=Text, x=Mode, I=Color<br>
@@ -60,18 +64,19 @@ package coffee.axle.suim.hooks;
  * @author axlecoffee
  * @author ksyz (Myau Client)
  * @author maybesomeday and others (Mappings)
- * @version 260729 (2025-07-29)
+ * @version 260729 (2026-07-29)
  */
 public class MyauMappings {
     public static final String CLASS_MAIN = "myau.F";
     public static final String CLASS_MODULE_BASE = "myau.V";
     public static final String CLASS_EVENT_BUS = "myau.kr";
     public static final String CLASS_EVENT_ANNOTATION = "myau.k8";
+    public static final String METHOD_EVENT_ANNOTATION_TARGET = "y"; // k8.y()I - priority element
     public static final String CLASS_HANDLER_WRAPPER = "myau.kO";
     public static final String CLASS_MODULE_COMMAND = "myau.ka";
 
     public static final String CLASS_EVIL_AUTUMN = "myau.a"; // please dm foxgirlfrot for information regarding this
-                                                              // class - UNVERIFIED for 260729, may have changed
+                                                              // class - present in 260729, semantics unverified
 
     // Module classes
     public static final String CLASS_HUD = "myau.JW";
@@ -210,8 +215,7 @@ public class MyauMappings {
     public static final String METHOD_SEND_PACKET = "D";
 
     // ModuleManager (myau.kw)
-    public static final String METHOD_GET_MODULE = "p"; // native getModule(String) - 
-    public static final String METHOD_IS_ENABLED = "X";
+    public static final String METHOD_GET_MODULE = "p"; // native getModule(String) - resolved to Java in the no-auth jar
 
     // KillAura (myau.Jh) - mixin-specific fields ()
     public static final String FIELD_KILL_AURA_AUTOBLOCK = "T";
@@ -305,10 +309,13 @@ public class MyauMappings {
     public static final String FIELD_AIM_ASSIST_MC = "v";
     public static final String METHOD_AIM_ASSIST_ON_TICK = "e";           // takes LivingUpdateEvent (k7) in 260729
     public static final String SIG_AIM_ASSIST_ON_TICK = "(Lmyau/k7;)V";   // NOTE: LivingUpdateEvent, not TickEvent POST
-    public static final String METHOD_AIM_ASSIST_IS_VALID_TARGET = "t";
-    public static final String METHOD_AIM_ASSIST_IS_IN_REACH = "r"; // 260729 fallback - folded into native j(long)
+    public static final String METHOD_AIM_ASSIST_IS_VALID_TARGET = "s"; // s(EntityLivingBase)Z - full target check
+    public static final String SIG_AIM_ASSIST_IS_VALID_TARGET = "(Lnet/minecraft/entity/EntityLivingBase;)Z";
+    public static final String METHOD_AIM_ASSIST_IS_IN_REACH = "t"; // t(EntityPlayer)Z - distance vs the cached range
+    public static final String SIG_AIM_ASSIST_IS_IN_REACH = "(Lnet/minecraft/entity/player/EntityPlayer;)Z";
     public static final String METHOD_AIM_ASSIST_IS_LOOKING_AT_BLOCK = "j";
-    // native half of myau.G.s() - key hashed off the FIELD below, not the class name
+    public static final String SIG_AIM_ASSIST_IS_LOOKING_AT_BLOCK = "(J)Z";
+    // native target finder used by getTarget() - key hashed off the FIELD below, not the class name
     public static final String FIELD_AIM_ASSIST_NATIVE_KEY = "c";
     public static final String METHOD_AIM_ASSIST_NATIVE_TARGET = "B"; // (J)Lnet/minecraft/entity/EntityLivingBase;
     public static final String FIELD_AIM_ASSIST_NATIVE_OUTPUT = "P"; // float[] - native out rot
@@ -323,7 +330,7 @@ public class MyauMappings {
     public static final String METHOD_TEAM_UTIL_IS_TEAM = "Q"; // (EntityPlayer)Z - scoreboard team check
     public static final String METHOD_TEAM_UTIL_GET_COLOR = "T"; // (EntityPlayer,F)Ljava/awt/Color; - team colour for Bedplates/Tracers
 
-    // KillAura (myau.Jh) - fields + methods  (interactAttack = best guess)
+    // KillAura (myau.Jh) - fields + methods, verified against the no-auth jar
     public static final String FIELD_KILL_AURA_TARGET = "c";
     public static final String FIELD_KILL_AURA_ATTACK_RANGE = "j";
     public static final String FIELD_KILL_AURA_SWING_RANGE = "Q";
@@ -344,7 +351,7 @@ public class MyauMappings {
     public static final String METHOD_KILL_AURA_ON_UPDATE = "U";      // : takes UpdateEvent (kQ)
     public static final String METHOD_KILL_AURA_ON_TICK = "E";         // : takes TickEvent (JS)
     public static final String METHOD_KILL_AURA_PERFORM_ATTACK = "f";  // native - sig changed: (JFF)Z (was (FJF)Z - param reorder)
-    public static final String METHOD_KILL_AURA_INTERACT_ATTACK = "j"; // native (FJF)V - best guess, flagged
+    public static final String METHOD_KILL_AURA_INTERACT_ATTACK = "j"; // native (FJF)V
     public static final String METHOD_KILL_AURA_GET_TARGET = "n";      // : getTarget()
     public static final String METHOD_KILL_AURA_IS_VALID_TARGET = "B";
     public static final String SIG_KILL_AURA_IS_VALID_TARGET = "(JLnet/minecraft/entity/EntityLivingBase;)Z"; // param order (long, EntityLivingBase)
@@ -354,7 +361,8 @@ public class MyauMappings {
     public static final String FIELD_KILL_AURA_SERVER_BLOCKING = "D";  // boolean - server thinks we're blocking
     public static final String FIELD_KILL_AURA_MOVE_FIX = "p";         // movefix mode property
     public static final String FIELD_KILL_AURA_RANGE = "TV";           // 
-    public static final String METHOD_KILL_AURA_CLOCK_RESOLVER = "e";  // (IJ)J - clock delta, needs the deobf key
+    public static final String METHOD_KILL_AURA_CLOCK_RESOLVER = "e";  // (IJ)J - ZKM constant decryptor; U() calls
+                                                                       // e(24814, bb ^ 0x343bec35323607) for the clock step
 
     // KillAura target record (the type of FIELD_KILL_AURA_TARGET)
     public static final String FIELD_KILL_AURA_TARGET_YAW = "R";
@@ -412,6 +420,7 @@ public class MyauMappings {
 
     // Module methods (myau.V) - isEnabled=X(), setEnabled=v(Z)V
     public static final String METHOD_GET_NAME = "E";
+    public static final String METHOD_IS_ENABLED = "X"; // isEnabled()Z
     public static final String METHOD_ON_ENABLE = "Z";
     public static final String METHOD_ON_DISABLE = "f"; // was "G" in 260317
     public static final String METHOD_SET_ENABLED = "v"; // isEnabled(Z)V - was "G" in 260317
