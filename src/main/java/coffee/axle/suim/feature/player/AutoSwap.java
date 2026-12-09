@@ -18,7 +18,11 @@ import static coffee.axle.suim.ProjectSUIM.mc;
 public class AutoSwap extends Feature {
 
     @Setting(min = 1, max = 64) private int swapAt = 1;
-    @Setting(name = "hate-evil-pumpkins") private boolean evilPumpkins = true;
+    @Setting(after = "swap-at") private boolean skipEndstone = false;
+    @Setting(after = "skip-endstone") private boolean skipWood = false;
+    @Setting(after = "skip-wood") private boolean skipPumpkins = true;
+    @Setting(after = "skip-pumpkins") private boolean skipGlass = false;
+    @Setting(after = "skip-glass") private boolean skipClay = false;
     @Setting private boolean lookingDown = false;
     @Setting private boolean movingBackwards = false;
 
@@ -89,11 +93,7 @@ public class AutoSwap extends Feature {
             if (i == current) continue;
             ItemStack stack = mc.thePlayer.inventory.getStackInSlot(i);
             if (!isFullBlock(stack) || stack.stackSize <= bestCount) continue;
-            Block block = ((ItemBlock) stack.getItem()).getBlock();
-            // idk this might be #wise
-            if (block == Blocks.obsidian) continue;
-            // GOD I FUCKING HATE HYPIXEL HALLOWEEN GENUINELY PMO 
-            if (evilPumpkins && (block == Blocks.pumpkin || block == Blocks.lit_pumpkin)) continue;
+            if (isSkipped(((ItemBlock) stack.getItem()).getBlock())) continue;
             best = i;
             bestCount = stack.stackSize;
         }
@@ -101,6 +101,17 @@ public class AutoSwap extends Feature {
         if (best != -1) {
             mc.thePlayer.inventory.currentItem = best;
         }
+    }
+
+    private boolean isSkipped(Block block) {
+        // idk this might be #wise
+        if (block == Blocks.obsidian) return true;
+        if (skipEndstone && block == Blocks.end_stone) return true;
+        if (skipWood && (block == Blocks.planks || block == Blocks.log || block == Blocks.log2)) return true;
+        // GOD I FUCKING HATE HYPIXEL HALLOWEEN GENUINELY PMO
+        if (skipPumpkins && (block == Blocks.pumpkin || block == Blocks.lit_pumpkin)) return true;
+        if (skipGlass && (block == Blocks.glass || block == Blocks.stained_glass)) return true;
+        return skipClay && (block == Blocks.hardened_clay || block == Blocks.stained_hardened_clay);
     }
 
     private static boolean isFullBlock(ItemStack stack) {

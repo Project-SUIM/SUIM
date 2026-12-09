@@ -1,13 +1,10 @@
 package coffee.axle.suim.eventbus;
 
+import coffee.axle.suim.feature.world.FastPlaceExtras;
 import coffee.axle.suim.hooks.MyauMappings;
 import coffee.axle.suim.util.MyauLogger;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemStack;
 
 import java.lang.reflect.Field;
-import static coffee.axle.suim.ProjectSUIM.mc;
 
 /**
  * Event-bus replacement for MixinFastPlace.
@@ -20,8 +17,9 @@ import static coffee.axle.suim.ProjectSUIM.mc;
  * <p>
  * <strong>How it works:</strong><br>
  * 1. Registers a handler on {@code myau.kC} (HitBlockEvent) BEFORE FastPlace's handler<br>
- * 2. If the player is holding obsidian, temporarily disables FastPlace by setting
- *    {@code V.a} (enabled flag) to {@code false} via reflection<br>
+ * 2. If the held block is on FastPlaceExtras' skip list (or the targeted
+ *    block is interactable and skip-interactable is on), temporarily disables
+ *    FastPlace by setting {@code V.a} (enabled flag) to {@code false} via reflection<br>
  * 3. Registers a second handler AFTER FastPlace to restore the enabled state<br>
  * 4. FastPlace's handler calls {@code X()} (isEnabled) at the start and skips if disabled<br>
  * </p>
@@ -71,7 +69,7 @@ public class FastPlaceHook {
 
     /**
      * PRE handler - runs BEFORE FastPlace's handler.
-     * Disables FastPlace if the player is holding obsidian.
+     * Disables FastPlace if the held block is on the skip list.
      */
     public void onTickPre(Object event) {
         try {
@@ -92,7 +90,7 @@ public class FastPlaceHook {
             wasEnabled = enabledField.getBoolean(fp);
             if (!wasEnabled) return;
 
-            // Skip placement while holding obsidian
+            // Skip placement while holding a skipped block
             if (shouldBlock()) {
                 enabledField.setBoolean(fp, false);
                 didDisable = true;
@@ -120,12 +118,9 @@ public class FastPlaceHook {
         }
     }
 
+    // the only skip list is FastPlaceExtras' - myau's canPlace (JQ.C) has none
     private static boolean shouldBlock() {
-        if (mc.thePlayer == null) return false;
-        ItemStack held = mc.thePlayer.getHeldItem();
-        if (held == null) return false;
-        return held.getItem() instanceof ItemBlock
-                && ((ItemBlock) held.getItem()).getBlock() == Blocks.obsidian;
+        return FastPlaceExtras.shouldSkipFastPlace();
     }
 
     private static Object getFastPlaceInstance() {

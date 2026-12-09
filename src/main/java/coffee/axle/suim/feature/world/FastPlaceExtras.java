@@ -9,17 +9,15 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import static coffee.axle.suim.ProjectSUIM.mc;
 
-/**
- * Adds skip-obsidian and skip-interactable properties to FastPlace module
- * - skip-obsidian: Makes canPlace() return false when holding obsidian
- * (default: true)
- * - skip-interactable: Makes canPlace() return false on interactable blocks
- * (default: false)
- */
 public class FastPlaceExtras extends Feature {
 
     @Setting(after = "place-fix") private boolean skipObsidian = true;
-    @Setting(after = "skip-obsidian") private boolean skipInteractable = false;
+    @Setting(after = "skip-obsidian") private boolean skipEndstone = false;
+    @Setting(after = "skip-endstone") private boolean skipWood = false;
+    @Setting(after = "skip-wood") private boolean skipPumpkins = false;
+    @Setting(after = "skip-pumpkins") private boolean skipGlass = false;
+    @Setting(after = "skip-glass") private boolean skipClay = false;
+    @Setting(after = "skip-clay") private boolean skipInteractable = false;
 
     private static FastPlaceExtras instance;
 
@@ -33,10 +31,6 @@ public class FastPlaceExtras extends Feature {
         return "FastPlace";
     }
 
-    /**
-     * Called from mixin to check if FastPlace should be skipped
-     * Returns true if FastPlace should be DISABLED (canPlace should return false)
-     */
     public static boolean shouldSkipFastPlace() {
         try {
             FastPlaceExtras f = instance;
@@ -50,11 +44,9 @@ public class FastPlaceExtras extends Feature {
 
             ItemStack heldItem = mc.thePlayer.getHeldItem();
 
-            if (f.skipObsidian && heldItem != null && heldItem.getItem() instanceof ItemBlock) {
-                Block block = ((ItemBlock) heldItem.getItem()).getBlock();
-                if (block == Blocks.obsidian) {
-                    return true;
-                }
+            if (heldItem != null && heldItem.getItem() instanceof ItemBlock
+                    && f.skipsBlock(((ItemBlock) heldItem.getItem()).getBlock())) {
+                return true;
             }
 
             if (f.skipInteractable && mc.objectMouseOver != null) {
@@ -73,6 +65,16 @@ public class FastPlaceExtras extends Feature {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public boolean skipsBlock(Block block) {
+        if (skipObsidian && block == Blocks.obsidian) return true;
+        if (skipEndstone && block == Blocks.end_stone) return true;
+        if (skipWood && (block == Blocks.planks || block == Blocks.log || block == Blocks.log2)) return true;
+        if (skipPumpkins && (block == Blocks.pumpkin || block == Blocks.lit_pumpkin)) return true;
+        if (skipGlass && (block == Blocks.glass || block == Blocks.stained_glass)) return true;
+        if (skipClay && (block == Blocks.hardened_clay || block == Blocks.stained_hardened_clay)) return true;
+        return false;
     }
 
     private static boolean isInteractable(Block block) {
